@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { isHost, readState, storeReady, toPublic, writeState } from '@/lib/store';
+import { isHost, readState, storeReady, toPublic, writeState, type ChatMode } from '@/lib/store';
 import { parseStream } from '@/lib/stream';
 import { parseYouTube } from '@/lib/youtube';
 
@@ -14,7 +14,14 @@ export async function GET() {
   });
 }
 
-type Action = { action: 'check' } | { action: 'stream'; stream?: string; chat?: string } | { action: 'launch' } | { action: 'reset' };
+type Action =
+  | { action: 'check' }
+  | { action: 'stream'; stream?: string; chat?: string }
+  | { action: 'launch' }
+  | { action: 'reset' }
+  | { action: 'chat-mode'; mode?: string };
+
+const CHAT_MODES: ChatMode[] = ['open', 'paused', 'stopped'];
 
 export async function POST(request: NextRequest) {
   if (!process.env.HOST_KEY) return NextResponse.json({ error: 'Set HOST_KEY in the project settings first.' }, { status: 503 });
@@ -51,6 +58,12 @@ export async function POST(request: NextRequest) {
     }
     if (body.action === 'launch') {
       const state = await writeState({ launchId: crypto.randomUUID(), launchedAt: Date.now() });
+      return NextResponse.json({ ok: true, state: toPublic(state) });
+    }
+    if (body.action === 'chat-mode') {
+      const mode = body.mode as ChatMode;
+      if (!CHAT_MODES.includes(mode)) return NextResponse.json({ error: 'Unknown chat setting.' }, { status: 400 });
+      const state = await writeState({ chatMode: mode, chatModeAt: Date.now() });
       return NextResponse.json({ ok: true, state: toPublic(state) });
     }
     if (body.action === 'reset') {

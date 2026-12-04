@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ChatMessage } from '@/lib/simulate';
+import type { ChatMode } from '@/lib/store';
 import { Avatar } from './Avatar';
 import { useAudience } from './useAudience';
 
@@ -15,19 +16,24 @@ interface Props {
   simulate: boolean;
   /** Set when this browser is in host mode: posts as WeddingVale and can remove messages. */
   hostKey: string | null;
+  /** Set by the host: open, paused (no new messages from viewers) or stopped (chat closed). */
+  mode: ChatMode;
+  /** When the host last changed the mode. */
+  modeAt: number | null;
 }
 
 // The chat beside the player: this site's own chat, open to anyone who gives a name.
-export function LiveChat({ simulate, hostKey }: Props) {
+export function LiveChat({ simulate, hostKey, mode, modeAt }: Props) {
   return (
-    <div className="ychat">
+    <div className={`ychat is-${mode}`}>
       <div className="ychat-header">
         <span className="ychat-title">
           <span className="live-dot" aria-hidden="true" />
           Live chat
         </span>
+        {mode !== 'open' && <span className="ychat-state">{mode === 'paused' ? 'Paused' : 'Closed'}</span>}
       </div>
-      <SiteChat simulate={simulate} hostKey={hostKey} />
+      <SiteChat simulate={simulate} hostKey={hostKey} mode={mode} modeAt={modeAt} />
     </div>
   );
 }
@@ -88,7 +94,7 @@ function useSiteMessages() {
   return { messages, addLocal, dropLocal };
 }
 
-function SiteChat({ simulate, hostKey }: { simulate: boolean; hostKey: string | null }) {
+function SiteChat({ simulate, hostKey, mode, modeAt }: { simulate: boolean; hostKey: string | null; mode: ChatMode; modeAt: number | null }) {
   const audience = useAudience(simulate);
   const { messages: real, addLocal, dropLocal } = useSiteMessages();
   const list = useRef<HTMLDivElement>(null);
@@ -96,15 +102,27 @@ function SiteChat({ simulate, hostKey }: { simulate: boolean; hostKey: string | 
   const [mine, setMine] = useState<Set<string>>(() => new Set());
 
   const messages = useMemo(() => {
-    const generated = audience?.chat ?? [];
+    // While the chat is paused or stopped, the test audience stops talking too.
+    const since = mode === 'open' ? null : modeAt ?? 0;
+    const generated = (audience?.chat ?? []).filter((m) => since == null || m.at <= since);
     return [...generated, ...real].sort((a, b) => a.at - b.at).slice(-250);
-  }, [audience?.chat, real]);
+  }, [audience?.chat, real, mode, modeAt]);
 
   // Follow new messages unless the viewer has scrolled up to read.
   useLayoutEffect(() => {
     const el = list.current;
     if (el && atBottom) el.scrollTop = el.scrollHeight;
   }, [messages, atBottom]);
+
+  // Stopped: viewers see a closed notice instead of the messages. The host still sees them.
+  if (mode === 'stopped' && !hostKey) {
+    return (
+      <div className="ychat-closed" role="status">
+        <p className="ychat-closed-title">The chat is closed</p>
+        <p className="ychat-closed-text">Thank you for all your messages. Keep watching the launch.</p>
+      </div>
+    );
+  }
 
   function onScroll() {
     const el = list.current;
@@ -141,8 +159,19 @@ function SiteChat({ simulate, hostKey }: { simulate: boolean; hostKey: string | 
         </button>
       )}
 
+      {mode !== 'open' && (
+        <p className="ychat-notice" role="status">
+          {mode === 'paused'
+            ? hostKey
+              ? 'Chat paused for viewers. Only you can post.'
+              : 'The host has paused the chat for a moment.'
+            : 'Chat closed for viewers. Only you can see and post.'}
+        </p>
+      )}
+
       <Composer
         hostKey={hostKey}
+        locked={mode !== 'open' && !hostKey}
         onSend={(message) => {
           setMine((set) => new Set(set).add(message.id));
           addLocal(message);
@@ -154,7 +183,18 @@ function SiteChat({ simulate, hostKey }: { simulate: boolean; hostKey: string | 
   );
 }
 
-function Composer({ hostKey, onSend, onFailed }: { hostKey: string | null; onSend: (m: ChatMessage) => void; onFailed: (id: string) => void }) {
+function Composer({
+  hostKey,
+  locked,
+  onSend,
+  onFailed,
+}: {
+  hostKey: string | null;
+  /** True while the host has paused the chat: viewers can read but not send. */
+  locked: boolean;
+  onSend: (m: ChatMessage) => void;
+  onFailed: (id: string) => void;
+}) {
   const [name, setName] = useState<string | null>(null);
   const [nameDraft, setNameDraft] = useState('');
   const [text, setText] = useState('');
@@ -213,6 +253,8 @@ function Composer({ hostKey, onSend, onFailed }: { hostKey: string | null; onSen
   }
 
   if (!ready) return <div className="ychat-footer" />;
+
+  if (locked) return null;
 
   if (!author) {
     return (

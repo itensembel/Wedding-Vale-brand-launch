@@ -1386,6 +1386,63 @@ input {
   color: var(--text-2);
 }
 
+.ychat-state {
+  margin-left: auto;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(255, 170, 60, 0.14);
+  color: #ffd29a;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ychat.is-stopped .ychat-state {
+  background: rgba(255, 90, 110, 0.18);
+  color: #ffb0b0;
+}
+
+/* Shown above the composer while the host has paused or stopped the chat */
+.ychat-notice {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  background: rgba(217, 178, 100, 0.08);
+  color: var(--gold-light);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Viewers' chat while the host has stopped it */
+.ychat-closed {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 32px 24px;
+  text-align: center;
+}
+
+.ychat-closed-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 500;
+  color: var(--gold-light);
+}
+
+.ychat-closed-text {
+  margin: 0;
+  max-width: 28ch;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 20px;
+}
+
 .ychat-empty {
   margin: 0;
   padding: 16px 24px;
@@ -1635,6 +1692,51 @@ input {
   margin: -4px 0 0;
   color: var(--gold-light);
   font-size: 12px;
+}
+
+.host-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.host-chat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.host-chat-state {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.host-chat-state.is-open {
+  background: rgba(74, 222, 128, 0.14);
+  color: #a8e3b8;
+}
+
+.host-chat-state.is-paused {
+  background: rgba(255, 170, 60, 0.14);
+  color: #ffd29a;
+}
+
+.host-chat-state.is-stopped {
+  background: rgba(255, 90, 110, 0.18);
+  color: #ffb0b0;
+}
+
+.host-row-3 {
+  grid-template-columns: 1fr 1fr 1fr;
 }
 
 .host-sim {

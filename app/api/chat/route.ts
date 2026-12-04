@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { addMessage, allowSend, clean, hasLink, hideMessage, listMessages, MAX_NAME, MAX_TEXT, reservedName } from '@/lib/chat';
 import type { ChatMessage } from '@/lib/simulate';
-import { isHost, storeReady } from '@/lib/store';
+import { isHost, readState, storeReady } from '@/lib/store';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,6 +27,12 @@ export async function POST(request: NextRequest) {
   const id = typeof body.id === 'string' && ID.test(body.id) ? body.id : null;
   const author = host ? 'WeddingVale' : clean(body.author, MAX_NAME);
   const text = clean(body.text, MAX_TEXT);
+
+  if (!host) {
+    const { chatMode } = await readState();
+    if (chatMode === 'paused') return NextResponse.json({ error: 'The host has paused the chat for a moment.' }, { status: 423 });
+    if (chatMode === 'stopped') return NextResponse.json({ error: 'The chat is closed.' }, { status: 423 });
+  }
 
   if (!id) return NextResponse.json({ error: 'Bad request.' }, { status: 400 });
   if (!author) return NextResponse.json({ error: 'Add your name first.' }, { status: 400 });

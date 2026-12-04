@@ -34,6 +34,7 @@ The panel has:
 
 - **Launch WeddingVale**: press twice (the first press arms it). Every open page plays the celebration within about 3 seconds. That's the ribbon cut, the WV monogram rising, poppers with rose petals, fireworks and balloons, about 16 seconds in all. Anyone who opens the page in the next 2 minutes sees it too. After that the header shows "Launched".
 - **Rehearse on my screen**: plays it on your screen only.
+- **Live chat: Pause / Stop / Resume**: Pause keeps the messages on screen but nobody except the host can send. Stop closes the chat for viewers (they see "The chat is closed"). Resume opens it again. It reaches every viewer within about 3 seconds; the host can still post in every mode.
 - **Reset launch**: clears the launch so it can be fired again after a rehearsal.
 - **Video link / YouTube link for chat**: change what every viewer plays without redeploying.
 
