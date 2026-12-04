@@ -172,6 +172,7 @@ export function LaunchApp({ initial, override, initialStats, title, siteUrl, sim
           <p className="hero-eyebrow">{launched ? `Officially launched · ${launchDate}` : 'The grand launch'}</p>
           <h1 className="hero-title">{title}</h1>
           <p className="hero-tag">Your Dream Wedding, Beautifully Planned.</p>
+          <p className="hero-unit">A unit of Ensembel Events</p>
         </section>
 
         <div className="stage">
