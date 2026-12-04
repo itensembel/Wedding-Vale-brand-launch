@@ -186,7 +186,7 @@ export function LaunchApp({ initial, override, initialStats, title, siteUrl, sim
         <aside className="side" id="panel-chat">
           {tag && <div className="side-tag">{tag}</div>}
           <div className={`chat${tag ? ' has-tag' : ''}`} aria-label="Live chat">
-            <LiveChat simulate={simulate} hostKey={hostKey} />
+            <LiveChat simulate={simulate} hostKey={hostKey} mode={state.chatMode ?? 'open'} modeAt={state.chatModeAt ?? null} />
           </div>
           <MarkTaleBadge />
         </aside>

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { restartAudience } from '@/lib/simulate';
-import type { PublicState } from '@/lib/store';
+import type { ChatMode, PublicState } from '@/lib/store';
 
 interface Props {
   hostKey: string;
@@ -25,7 +25,7 @@ export function HostPanel({ hostKey, state, shared, simulate, onState, onLaunche
   const [note, setNote] = useState<{ text: string; error?: boolean } | null>(null);
   const [armed, setArmed] = useState(false);
 
-  async function send(action: 'stream' | 'launch' | 'reset', extra: Record<string, string> = {}) {
+  async function send(action: 'stream' | 'launch' | 'reset' | 'chat-mode', extra: Record<string, string> = {}) {
     setBusy(action);
     setNote(null);
     try {
@@ -66,6 +66,23 @@ export function HostPanel({ hostKey, state, shared, simulate, onState, onLaunche
     if (next) onLaunched(next);
   }
 
+  async function setChatMode(mode: ChatMode) {
+    const next = await send('chat-mode', { mode });
+    if (next) {
+      onState(next);
+      setNote({
+        text:
+          mode === 'open'
+            ? 'Chat resumed. Viewers can send messages again.'
+            : mode === 'paused'
+              ? 'Chat paused. Viewers still see the messages but cannot send new ones.'
+              : 'Chat stopped. Viewers see “The chat is closed”.',
+      });
+    }
+  }
+
+  const chatMode: ChatMode = state.chatMode ?? 'open';
+
   async function reset() {
     const next = await send('reset');
     if (next) {
@@ -99,6 +116,25 @@ export function HostPanel({ hostKey, state, shared, simulate, onState, onLaunche
         </button>
       </div>
       {state.launchedAt && <p className="host-meta">Launched at {new Date(state.launchedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</p>}
+
+      <div className="host-chat">
+        <p className="host-chat-head">
+          Live chat
+          <span className={`host-chat-state is-${chatMode}`}>{chatMode === 'open' ? 'Open' : chatMode === 'paused' ? 'Paused' : 'Stopped'}</span>
+        </p>
+        <div className="host-row host-row-3">
+          <button type="button" className="host-btn" onClick={() => setChatMode('paused')} disabled={busy !== null || chatMode === 'paused'}>
+            Pause
+          </button>
+          <button type="button" className="host-btn" onClick={() => setChatMode('stopped')} disabled={busy !== null || chatMode === 'stopped'}>
+            Stop
+          </button>
+          <button type="button" className="host-btn" onClick={() => setChatMode('open')} disabled={busy !== null || chatMode === 'open'}>
+            Resume
+          </button>
+        </div>
+        <p className="host-sim-note">Pause: messages stay, nobody can send. Stop: the chat closes for viewers. Resume: open again.</p>
+      </div>
 
       {simulate && (
         <div className="host-sim">

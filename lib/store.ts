@@ -14,10 +14,16 @@ export interface LaunchState {
   /** Changes every time the host fires the launch; viewers play the celebration once per id. */
   launchId: string | null;
   launchedAt: number | null;
+  /** The live chat: open to everyone, paused (messages stay, no new ones), or stopped (closed). */
+  chatMode: ChatMode;
+  /** When the chat mode last changed. */
+  chatModeAt: number | null;
 }
 
+export type ChatMode = 'open' | 'paused' | 'stopped';
+
 const KEY = 'weddingvale:brand-launch:state';
-const EMPTY: LaunchState = { stream: null, chat: null, launchId: null, launchedAt: null };
+const EMPTY: LaunchState = { stream: null, chat: null, launchId: null, launchedAt: null, chatMode: 'open', chatModeAt: null };
 
 export function redisConfig() {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -110,9 +116,19 @@ export interface PublicState {
   chat: string | null;
   launchId: string | null;
   launchedAt: number | null;
+  chatMode: ChatMode;
+  chatModeAt: number | null;
   now: number;
 }
 
 export function toPublic(state: LaunchState): PublicState {
-  return { stream: effectiveStream(state), chat: state.chat, launchId: state.launchId, launchedAt: state.launchedAt, now: Date.now() };
+  return {
+    stream: effectiveStream(state),
+    chat: state.chat,
+    launchId: state.launchId,
+    launchedAt: state.launchedAt,
+    chatMode: state.chatMode,
+    chatModeAt: state.chatModeAt,
+    now: Date.now(),
+  };
 }
