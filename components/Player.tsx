@@ -161,6 +161,10 @@ interface YTPlayer {
   unMute(): void;
   isMuted(): boolean;
   setVolume(volume: number): void;
+  getPlayerState(): number;
+  getCurrentTime(): number;
+  seekTo(seconds: number, allowSeekAhead: boolean): void;
+  getVideoData?(): { isLive?: boolean };
 }
 interface YTNamespace {
   Player: new (el: HTMLElement, options: Record<string, unknown>) => YTPlayer;
@@ -192,10 +196,88 @@ function loadYouTubeApi(): Promise<YTNamespace> {
 /** How often a player that has not started playing is rebuilt, to pick up a stream that went live. */
 const RETRY_MS = 30_000;
 const PLAYING = 1;
+const PAUSED = 2;
+const BUFFERING = 3;
+/** How often a playing live stream is checked for falling behind. */
+const LIVE_CHECK_MS = 4_000;
+/** How many seconds behind live the player may slip before it jumps back. */
+const MAX_DRIFT_S = 7;
+/** After a jump, how long to wait for the player to settle before measuring again. */
+const SETTLE_S = 6;
+
+// Keeps a live stream at the live point. YouTube never jumps forward by itself: every time it
+// stalls on a slow moment the viewer falls a few seconds further back, and that adds up over a
+// long stream. A live stream moves one second per real second, so the playhead minus the clock
+// stays constant while the player keeps up. The highest value it has reached is "live"; once it
+// is more than MAX_DRIFT_S below that, the player is sent forward. It is sent well past the live
+// point on purpose: YouTube stops at the newest second it has, and wherever it lands is then
+// taken as the new "live" (this also copes with the broadcast itself hiccupping).
+// (getDuration() cannot be used for this: on an embedded live stream it stays at the value it
+// had when the player loaded.) Checked every few seconds, right after a stall or a pause ends,
+// and when the tab is shown again. A viewer who pauses is left alone until they press play.
+function keepLive(p: YTPlayer): { stop: () => void; onState: (state: number) => void } {
+  let lead = -Infinity;
+  let settleUntil = 0;
+  let recalibrate = false;
+  let lastState = -1;
+
+  const check = () => {
+    let state: number, current: number, live: boolean | undefined;
+    try {
+      state = p.getPlayerState();
+      current = p.getCurrentTime();
+      live = p.getVideoData?.().isLive;
+    } catch {
+      return; // The player is being rebuilt or destroyed.
+    }
+    if (live !== true || (state !== PLAYING && state !== BUFFERING)) return;
+
+    const now = performance.now() / 1000;
+    if (now < settleUntil) return;
+    const offset = current - now;
+    if (state === PLAYING) {
+      if (recalibrate) {
+        lead = offset;
+        recalibrate = false;
+      } else {
+        lead = Math.max(lead, offset);
+      }
+    }
+    if (!Number.isFinite(lead)) return;
+
+    const behind = lead - offset;
+    if (behind > MAX_DRIFT_S) {
+      p.seekTo(current + behind + 60, true);
+      p.playVideo();
+      settleUntil = now + SETTLE_S;
+      recalibrate = true;
+    }
+  };
+
+  const onState = (state: number) => {
+    // Back from a stall or a pause: catch up straight away rather than at the next tick.
+    if (state === PLAYING && (lastState === BUFFERING || lastState === PAUSED)) window.setTimeout(check, 500);
+    lastState = state;
+  };
+  const onVisible = () => {
+    if (!document.hidden) check();
+  };
+
+  const timer = window.setInterval(check, LIVE_CHECK_MS);
+  document.addEventListener('visibilitychange', onVisible);
+  return {
+    onState,
+    stop: () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    },
+  };
+}
 
 // YouTube's player. It starts muted (browsers only start a video by themselves when it is muted)
 // with a "Tap for sound" button. A player opened before the stream goes live stays stuck on the
 // thumbnail even after it starts, so until it has actually played it is rebuilt every 30 seconds.
+// Once playing, keepLive holds a live stream at the live point so viewers never drift behind.
 // When the owner does not allow embedding, viewers see a "Live soon" screen instead of YouTube's
 // grey error, and that is retried the same way.
 function YouTubePlayer({ id, title }: { id: string; title: string }) {
@@ -209,6 +291,7 @@ function YouTubePlayer({ id, title }: { id: string; title: string }) {
   useEffect(() => {
     let cancelled = false;
     let played = false;
+    let live: ReturnType<typeof keepLive> | undefined;
     setPlaying(false);
     loadYouTubeApi().then((YT) => {
       if (cancelled || !holder.current) return;
@@ -224,8 +307,11 @@ function YouTubePlayer({ id, title }: { id: string; title: string }) {
             setBlocked(false);
             event.target.mute();
             event.target.playVideo();
+            live?.stop();
+            live = keepLive(event.target);
           },
           onStateChange: (event: { data: number; target: YTPlayer }) => {
+            live?.onState(event.data);
             if (event.data === PLAYING) {
               played = true;
               setPlaying(true);
@@ -245,6 +331,7 @@ function YouTubePlayer({ id, title }: { id: string; title: string }) {
     return () => {
       cancelled = true;
       window.clearInterval(retry);
+      live?.stop();
       player.current?.destroy();
       player.current = null;
     };
