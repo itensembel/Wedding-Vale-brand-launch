@@ -10,6 +10,8 @@ interface Props {
   shared: boolean;
   /** True when the generated test audience is on (local dev or the ?preview= link). */
   simulate: boolean;
+  /** PREVIEW_KEY, so the panel can open and share the preview link. Null when it is not set. */
+  previewKey: string | null;
   onState: (state: PublicState) => void;
   onLaunched: (state: PublicState) => void;
   onRehearse: () => void;
@@ -18,7 +20,7 @@ interface Props {
 }
 
 // Only the host sees this. It sets the link every viewer plays and fires the launch for everyone.
-export function HostPanel({ hostKey, state, shared, simulate, onState, onLaunched, onRehearse, onClose, onSignOut }: Props) {
+export function HostPanel({ hostKey, state, shared, simulate, previewKey, onState, onLaunched, onRehearse, onClose, onSignOut }: Props) {
   const [stream, setStream] = useState(state.stream ?? '');
   const [chat, setChat] = useState(state.chat ?? '');
   const [busy, setBusy] = useState<string | null>(null);
@@ -64,6 +66,17 @@ export function HostPanel({ hostKey, state, shared, simulate, onState, onLaunche
     setArmed(false);
     const next = await send('launch');
     if (next) onLaunched(next);
+  }
+
+  async function copyPreview() {
+    if (!previewKey) return;
+    const link = `${window.location.origin}/?preview=${encodeURIComponent(previewKey)}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      setNote({ text: `Copied: ${link}` });
+    } catch {
+      setNote({ text: `Preview link: ${link}` });
+    }
   }
 
   async function setChatMode(mode: ChatMode) {
@@ -136,21 +149,45 @@ export function HostPanel({ hostKey, state, shared, simulate, onState, onLaunche
         <p className="host-sim-note">Pause: messages stay, nobody can send. Stop: the chat closes for viewers. Resume: open again.</p>
       </div>
 
-      {simulate && (
-        <div className="host-sim">
-          <button
-            type="button"
-            className="host-btn"
-            onClick={() => {
-              restartAudience(15);
-              setNote({ text: 'Test audience restarted on this screen: 15 watching, empty chat.' });
-            }}
-          >
-            Restart test audience
+      <div className="host-sim">
+        {simulate ? (
+          <>
+            <button
+              type="button"
+              className="host-btn"
+              onClick={() => {
+                restartAudience(15);
+                setNote({ text: 'Test audience restarted on this screen: 15 watching, empty chat.' });
+              }}
+            >
+              Restart test audience
+            </button>
+            <p className="host-sim-note">This screen only. Viewers on other devices are not affected.</p>
+          </>
+        ) : previewKey ? (
+          <>
+            <button
+              type="button"
+              className="host-btn"
+              onClick={() => {
+                // Host mode stays on (this browser remembers the key); ?host= also reopens this panel.
+                const params = new URLSearchParams({ preview: previewKey, host: hostKey });
+                window.location.assign(`/?${params}`);
+              }}
+            >
+              Open with test audience
+            </button>
+            <p className="host-sim-note">The test audience and its Restart button run only on the preview link. The normal link stays real.</p>
+          </>
+        ) : (
+          <p className="host-sim-note">Test audience is off: PREVIEW_KEY is not set in Vercel.</p>
+        )}
+        {previewKey && (
+          <button type="button" className="host-btn" onClick={copyPreview}>
+            Copy preview link to share
           </button>
-          <p className="host-sim-note">This screen only. Viewers on other devices are not affected.</p>
-        </div>
-      )}
+        )}
+      </div>
 
       <form className="host-form" onSubmit={saveStream}>
         <label className="host-label">

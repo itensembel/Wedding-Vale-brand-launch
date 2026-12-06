@@ -35,7 +35,9 @@ export async function POST(request: NextRequest) {
   }
 
   if (body.action === 'check') {
-    return NextResponse.json({ ok: true, shared: storeReady(), state: toPublic(await readState()) });
+    // The host already holds the stronger key, so the panel may show them the preview link to share.
+    const previewKey = process.env.PREVIEW_KEY?.trim() || null;
+    return NextResponse.json({ ok: true, shared: storeReady(), previewKey, state: toPublic(await readState()) });
   }
 
   if (!storeReady()) {

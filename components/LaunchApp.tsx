@@ -33,6 +33,7 @@ export function LaunchApp({ initial, override, initialStats, title, siteUrl, sim
   const [celebrating, setCelebrating] = useState(false);
   const [hostKey, setHostKey] = useState<string | null>(null);
   const [shared, setShared] = useState(true);
+  const [previewKey, setPreviewKey] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const gemClicks = useRef<number[]>([]);
 
@@ -95,10 +96,11 @@ export function LaunchApp({ initial, override, initialStats, title, siteUrl, sim
         if (open) window.alert(res.status === 503 ? 'HOST_KEY is not set in the project settings yet.' : 'That host key is not right.');
         return;
       }
-      const data = (await res.json()) as { shared: boolean };
+      const data = (await res.json()) as { shared: boolean; previewKey?: string | null };
       localStorage.setItem(HOST_KEY_STORAGE, key);
       setHostKey(key);
       setShared(data.shared);
+      setPreviewKey(data.previewKey ?? null);
       if (open) setPanelOpen(true);
     } catch {
       /* offline: try again next visit */
@@ -228,6 +230,7 @@ export function LaunchApp({ initial, override, initialStats, title, siteUrl, sim
           state={state}
           shared={shared}
           simulate={simulate}
+          previewKey={previewKey}
           onState={setState}
           onLaunched={(next) => {
             setState(next);

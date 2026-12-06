@@ -28,6 +28,8 @@ To try a link on your own screen only, open `/?v=<link>`.
 
 1. Set `HOST_KEY` in Vercel to a long random value, and connect **Upstash Redis** (Vercel → Storage → Upstash Redis → connect to this project). Redeploy.
 2. On the computer you present from, open the site once as `https://<site>/?host=<HOST_KEY>`. The browser remembers it and the host panel opens.
+   - To rehearse with the test audience, open `https://<site>/?preview=<PREVIEW_KEY>&host=<HOST_KEY>` instead (or press **Open with test audience** in the panel). The **Restart test audience** button shows only on the preview link, since that is the only place the test audience runs.
+   - The link to give others for a preview is `https://<site>/?preview=<PREVIEW_KEY>` (**Copy preview link to share** in the panel). Never share a link with `host=` in it.
 3. After that, the **small gold diamond in the footer** (between "© WeddingVale" and "Brand created by MarkTale World") opens and closes the panel. For everyone else it does nothing. On a browser that hasn't been set up, clicking it five times quickly asks for the host key.
 
 The panel has:
