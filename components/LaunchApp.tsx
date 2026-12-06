@@ -282,7 +282,7 @@ function About() {
           runs on time and your family can simply enjoy the week.
         </p>
         <p>
-          Every wedding starts with one honest budget, shared before any work begins, with no hidden cost later. Whether it is an intimate
+          Every wedding starts with one honest budget, shared before any work begins, with no hidden cost later. Whether it is a small
           celebration at home or a destination wedding at a palace, a beach or in the hills, WeddingVale books and manages every vendor and
           looks after your guests from the airport to the last farewell.
         </p>

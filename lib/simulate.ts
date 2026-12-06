@@ -65,7 +65,7 @@ const CHAT_LINES = [
   'Waiting to see the mandap designs',
   '👏👏',
   'Very well organised',
-  'Do you do intimate weddings at home too?',
+  'Do you do small weddings at home too?',
   'Hi from Dubai, watching live',
   'Nice to see one team for the whole wedding',
 ];

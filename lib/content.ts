@@ -39,7 +39,7 @@ export const AGENDA: AgendaItem[] = [
   { time: '6:00 PM', title: 'Welcome', detail: 'Opening and a short introduction to the evening.' },
   { time: '6:10 PM', title: 'Introducing WeddingVale', detail: 'What WeddingVale is and how one team plans the whole wedding, roka to reception.' },
   { time: '6:25 PM', title: 'Rituals & services', detail: 'Haldi, mehendi, sangeet and pheras, with décor, food, photography and music.' },
-  { time: '6:40 PM', title: 'Destinations & packages', detail: 'Palaces, beaches and hill stations, and the Intimate, Grand and Royal packages.' },
+  { time: '6:40 PM', title: 'Destinations & packages', detail: 'Palaces, beaches and hill stations, and the Classic, Grand and Royal packages.' },
   { time: '7:00 PM', title: 'Your questions', detail: 'Questions from the live chat, answered on stream.' },
 ];
 
